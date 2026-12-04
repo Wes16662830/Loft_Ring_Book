@@ -72,6 +72,11 @@ jobs:
             echo "Database already has data — seed skipped."
           fi
 
+      # One-off update from the 4 Dec 2026 sheet. Matches rows by box, cock and ring number, keeps
+      # anything entered in the app, prints every change, and is recorded so it only ever runs once.
+      - name: Apply the latest sheet to existing data (once)
+        run: node --no-warnings --experimental-strip-types db/update/run.ts
+
       - name: Create the Pages project if it doesn't exist
         run: $WRANGLER pages project create "$PROJECT" --production-branch main || true
 

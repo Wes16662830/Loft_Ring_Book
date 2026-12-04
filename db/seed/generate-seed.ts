@@ -1,9 +1,9 @@
 // Generates db/seed.sql (Cloudflare D1 / SQLite) from seed-data.ts. Run: npm run seed:generate
 // Uses the same parser as the in-app import, so the tests cover the real seed.
 import { createHash } from 'node:crypto';
-import { buildImportPlan, parsePairingText, type ImportPlan } from '../../src/lib/pairingText.ts';
+import { boxSection, boxSortOrder, buildImportPlan, parsePairingText, type ImportPlan } from '../../src/lib/pairingText.ts';
 import { DEFAULT_RING } from '../../src/lib/rings.ts';
-import { PAIRING_1, PAIRING_2 } from './seed-data.ts';
+import { EXTRA_BOXES, PAIRING_1, PAIRING_2, PAIRING_2_NO_HEN } from './seed-data.ts';
 
 /** Deterministic UUID from a hint, so regenerating gives an identical seed.sql. */
 export function stableId(hint: string): string {
@@ -15,11 +15,13 @@ export const SEASON = { id: stableId('season:2026'), name: '2026 breeding', year
 export const SEQUENCES = [
   { id: stableId('seq:2901'), start: 2901, end: 3000 },
   { id: stableId('seq:3901'), start: 3901, end: 4000 },
+  // 294xx rings first appear on the 4 Dec 2026 sheet; the real range is unknown.
+  { id: stableId('seq:29401'), start: 29401, end: 29500 },
 ];
 
 export function buildSeedPlan(): ImportPlan & { parseIssues: string[] } {
   const p1 = parsePairingText(PAIRING_1, 'box');
-  const p2 = parsePairingText(PAIRING_2, 'block');
+  const p2 = parsePairingText(PAIRING_2, 'box');
   const plan = buildImportPlan({
     sections: [
       { pairingNo: 1, pairs: p1.pairs },
@@ -28,6 +30,11 @@ export function buildSeedPlan(): ImportPlan & { parseIssues: string[] } {
     ring: DEFAULT_RING,
     newId: stableId,
   });
+  for (const name of EXTRA_BOXES) {
+    if (plan.boxes.some((b) => b.name.toLowerCase() === name.toLowerCase())) continue;
+    plan.boxes.push({ id: stableId(`box:${name.toLowerCase()}`), name, section: boxSection(name), sort_order: boxSortOrder(name) });
+  }
+  for (const r of PAIRING_2_NO_HEN) plan.notes.push(`Pairing 2, ${r.box}: ${r.cock} has no hen on the sheet — pair not created.`);
   const parseIssues = [
     ...p1.issues.map((i) => `Pairing 1 line ${i.line}: ${i.message}`),
     ...p2.issues.map((i) => `Pairing 2 line ${i.line}: ${i.message}`),

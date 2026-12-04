@@ -11,7 +11,10 @@ function seedData(): AllData {
     birds: plan.birds.map((b) => ({ ...b, colour: null, hatch_date: null, status: 'active', notes: null })),
     pairings: plan.pairings.map((p) => ({ ...p, season_id: 's', notes: null })),
     clutches: plan.clutches.map((c) => ({ ...c, laid_date: null, notes: null })),
-    ring_sequences: [{ id: 'q', country: 'ZA', code: 'BORD', year: 2026, start_no: 3901, end_no: 4000, notes: null }],
+    ring_sequences: [
+      { id: 'q', country: 'ZA', code: 'BORD', year: 2026, start_no: 3901, end_no: 4000, notes: null },
+      { id: 'p', country: 'ZA', code: 'BORD', year: 2026, start_no: 2901, end_no: 3000, notes: null },
+    ],
     comments: [],
   };
 }
@@ -44,7 +47,7 @@ describe('lookup', () => {
   it('unrecorded number inside the used run is a gap', () => {
     const r = lookup(m, '3987');
     expect(r.kind === 'partial' && r.status?.kind).toBe('gap');
-    const u = lookup(m, '3995');
+    const u = lookup(m, '2990');
     expect(u.kind === 'partial' && u.status?.kind).toBe('unused');
   });
 
@@ -65,9 +68,9 @@ describe('lookup', () => {
 
   it('season stats', () => {
     const s = seasonStats(m, 's');
-    expect(s.totalYoungsters).toBe(122);
-    expect(s.zero.filter((r) => r.pairing.pairing_no === 1).map((r) => pairingTitle(m, r.pairing))).toEqual(['Q3', 'Q8']);
-    expect(s.singles).toHaveLength(8);
-    expect(s.usage[0].gaps).toEqual([3963, 3964, 3969, 3970, 3971, 3972, 3987]);
+    expect(s.totalYoungsters).toBe(137);
+    expect(s.zero.filter((r) => r.pairing.pairing_no === 1).map((r) => pairingTitle(m, r.pairing))).toEqual(['E3', 'E8', 'Race 2']);
+    expect(s.singles).toHaveLength(11);
+    expect(s.usage.find((u) => u.sequence.start_no === 3901)!.gaps).toEqual([3969, 3970, 3971, 3972, 3987, 3989, 3990, 3991, 3993, 3994]);
   });
 });

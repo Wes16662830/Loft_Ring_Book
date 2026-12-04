@@ -184,5 +184,5 @@ export function ringStatus(number: number, sequences: RingSequence[], birds: Rin
 
 /** Normalise a bird name for matching: trimmed, inner whitespace collapsed, case-insensitive. */
 export function normaliseName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return name.trim().replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').toLowerCase();
 }

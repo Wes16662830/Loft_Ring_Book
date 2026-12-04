@@ -8,3 +8,4 @@ dev-dist
 coverage
 .wrangler
 .dev.vars
+db/update/apply.sql

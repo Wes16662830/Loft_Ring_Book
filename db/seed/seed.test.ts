@@ -11,22 +11,22 @@ describe('seed totals', () => {
     expect(plan.parseIssues).toEqual([]);
   });
 
-  it('has 38 pairs in pairing 1 and 33 in pairing 2', () => {
-    expect(plan.pairings.filter((p) => p.pairing_no === 1)).toHaveLength(38);
-    expect(plan.pairings.filter((p) => p.pairing_no === 2)).toHaveLength(33);
+  it('has 39 pairs in pairing 1 and 30 in pairing 2', () => {
+    expect(plan.pairings.filter((p) => p.pairing_no === 1)).toHaveLength(39);
+    expect(plan.pairings.filter((p) => p.pairing_no === 2)).toHaveLength(30);
   });
 
-  it('has 122 youngsters and no duplicate rings', () => {
-    expect(youngsters).toHaveLength(122);
+  it('has 137 youngsters and no duplicate rings', () => {
+    expect(youngsters).toHaveLength(137);
     expect(findDuplicateRings(youngsters)).toEqual([]);
   });
 
-  it('finds exactly the expected gaps in the 3901–3988 run', () => {
+  it('finds exactly the expected gaps in the 3901–4000 run', () => {
     const seq = { id: 's', country: DEFAULT_RING.country, code: DEFAULT_RING.code, year: DEFAULT_RING.year, start_no: 3901, end_no: 4000 };
     const u = sequenceUsage(seq, youngsters);
     expect(u.used[0]).toBe(3901);
-    expect(u.used[u.used.length - 1]).toBe(3988);
-    expect(u.gaps).toEqual([3963, 3964, 3969, 3970, 3971, 3972, 3987]);
+    expect(u.used[u.used.length - 1]).toBe(4000);
+    expect(u.gaps).toEqual([3969, 3970, 3971, 3972, 3987, 3989, 3990, 3991, 3993, 3994]);
   });
 
   it('finds no gaps in the 2910–2950 run', () => {
@@ -53,9 +53,19 @@ describe('seed totals', () => {
 
   it('keeps the suspected duplicate hens as separate birds (to merge in the app)', () => {
     const names = plan.birds.map((b) => b.name);
-    for (const n of ['57 Money Penny', '57 Kingpin x Money Penny', 'Chris Quatar -2125', 'Chris Quatar', 'Race - 128OUD24', 'Race - 128OUD24 (Wingman x 544)']) {
+    for (const n of ['57 Money Penny', '57 Kingpin x Money Penny', 'Chris Quatar -2125', 'Race - 128OUD24', 'Race - 128OUD24 (Wingman x 544)']) {
       expect(names).toContain(n);
     }
+  });
+
+  it('finds 29407–29409 as gaps in the new 294xx run', () => {
+    const s = SEQUENCES[2];
+    const seq = { id: s.id, country: 'ZA', code: 'BORD', year: 2026, start_no: s.start, end_no: s.end };
+    expect(sequenceUsage(seq, youngsters).gaps).toEqual([29407, 29408, 29409]);
+  });
+
+  it('reports the pairing 2 cocks that have no hen', () => {
+    expect(plan.notes.filter((n) => n.includes('has no hen'))).toHaveLength(3);
   });
 
   it('youngsters take sire and dam from their pair', () => {

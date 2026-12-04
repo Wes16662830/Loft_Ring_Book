@@ -24,7 +24,7 @@ This works the same way as the Sunstone Pricing app. `.github/workflows/deploy.y
 2. Push. On the first run the workflow does the following:
    - creates the D1 database `loft-ring-book` and the Pages project `loft-ring-book`
    - applies `db/schema.sql`
-   - loads `db/seed.sql`: the 2026 season, 38 + 33 pairs and 122 youngsters
+   - loads `db/seed.sql`: the 2026 season, 39 + 30 pairs and 137 youngsters (sheet of 4 Dec 2026)
    - deploys the site
 
    It only seeds when the database has **no birds**, so later deploys never touch your data.
@@ -73,7 +73,8 @@ npm test
 51 tests, covering:
 - ring parsing (`2927/2928`, `3901`, `ZA 3979 BORD 2026`)
 - duplicate and gap detection, CSV, lookup and stats
-- the seed totals: 38 and 33 pairs, 122 youngsters, no duplicates, and gaps 3963, 3964, 3969–3972 and 3987
+- the seed totals: 39 and 30 pairs, 137 youngsters, no duplicates, and gaps 3969–3972, 3987, 3989–3991, 3993, 3994 and 29407–29409
+- the one-off sheet update (`db/update/`), run against a copy of the database as first seeded: the result must match a fresh seed of the new sheet, keep rings and comments added in the app, and change nothing on a second run
 - the API, run against the **real `db/schema.sql` and `db/seed.sql` on SQLite**: duplicate rings, delete rules, merge, atomic inserts, request limits
 
 The deploy workflow runs the tests first and stops if any fail.
@@ -94,6 +95,10 @@ Rules the database enforces:
 - A ring is unique, even when the year is missing.
 - A bird that is still in a pair can't be deleted.
 - Deleting a pair keeps its youngsters, with their sire and dam.
+
+### Updating existing data from a new sheet
+
+The seed only loads into an empty database. To apply a newer sheet to a database that already has data, the deploy runs `db/update/run.ts` once (recorded in the `data_updates` table). It matches rows by box, cock and ring number, keeps anything entered in the app, reports conflicts instead of overwriting them, and prints every change in the deploy log. Preview what it would do with `node --experimental-strip-types db/update/run.ts --dry-run`.
 
 ### Regenerating the seed
 

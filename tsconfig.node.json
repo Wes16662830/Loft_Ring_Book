@@ -19,7 +19,7 @@
   },
   "include": [
     "vite.config.ts",
-    "db/seed", "functions",
+    "db/seed", "db/update", "functions",
     "src/**/*.test.ts"
   ]
 }

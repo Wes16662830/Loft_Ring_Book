@@ -108,7 +108,7 @@ export function PairingsPage() {
 }
 
 function sectionRank(s: string): number {
-  const i = ['L', 'R', 'Q', 'Race'].indexOf(s);
+  const i = ['L', 'R', 'E', 'Q', 'Race'].indexOf(s);
   return i === -1 ? (s === NO_BOX ? 99 : 50) : i;
 }
 

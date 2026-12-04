@@ -1,7 +1,7 @@
 -- OudeLuck Loft Book — Cloudflare D1 (SQLite) schema.
 -- Idempotent (IF NOT EXISTS): safe to run on every deploy. D1 enforces foreign keys.
 
--- Breeding boxes in the loft (L1–L12, R1–R12, Q1–Q8, Race 1…). Add and rename freely.
+-- Breeding boxes in the loft (L1–L12, R1–R12, E1–E12, Race 1…). Add and rename freely.
 CREATE TABLE IF NOT EXISTS boxes (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
@@ -105,3 +105,9 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 CREATE INDEX IF NOT EXISTS comments_bird_idx ON comments (bird_id);
 CREATE INDEX IF NOT EXISTS comments_pairing_idx ON comments (pairing_id);
+
+-- One-off data updates that have been applied (see db/update/), so each runs only once.
+CREATE TABLE IF NOT EXISTS data_updates (
+  id          TEXT PRIMARY KEY,
+  applied_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);

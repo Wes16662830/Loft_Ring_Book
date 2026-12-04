@@ -52,17 +52,17 @@ describe('D1 schema, seed and API', () => {
   });
 
   it('seed totals', () => {
-    expect(count('SELECT count(*) n FROM pairings WHERE pairing_no = 1')).toBe(38);
-    expect(count('SELECT count(*) n FROM pairings WHERE pairing_no = 2')).toBe(33);
-    expect(count('SELECT count(*) n FROM birds WHERE ring_number IS NOT NULL')).toBe(122);
-    expect(count('SELECT count(*) n FROM boxes')).toBe(38);
+    expect(count('SELECT count(*) n FROM pairings WHERE pairing_no = 1')).toBe(39);
+    expect(count('SELECT count(*) n FROM pairings WHERE pairing_no = 2')).toBe(30);
+    expect(count('SELECT count(*) n FROM birds WHERE ring_number IS NOT NULL')).toBe(137);
+    expect(count('SELECT count(*) n FROM boxes')).toBe(43);
   });
 
   it('GET /api/data returns every table with booleans', async () => {
     const r = await handleApi(db, 'GET', '/api/data', null);
     expect(r.status).toBe(200);
     const d = r.body as Record<string, Row[]>;
-    expect(d.birds).toHaveLength(209);
+    expect(d.birds).toHaveLength(223);
     expect(d.seasons[0].is_active).toBe(true);
     expect(d.boxes[0].active).toBe(true);
   });

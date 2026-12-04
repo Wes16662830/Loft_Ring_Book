@@ -65,9 +65,9 @@ export function boxSection(name: string): string {
   return m ? m[1].toUpperCase() : 'Other';
 }
 
-/** Box sort key: section order L, R, Q, Race, then others; numeric within a section. */
+/** Box sort key: section order L, R, E, Q, Race, then others; numeric within a section. */
 export function boxSortOrder(name: string): number {
-  const order = ['L', 'R', 'Q', 'Race'];
+  const order = ['L', 'R', 'E', 'Q', 'Race'];
   const sec = boxSection(name);
   const si = order.indexOf(sec);
   const num = Number(name.match(/(\d+)/)?.[1] ?? 0);
