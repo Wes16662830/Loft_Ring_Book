@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useModel, useStore } from '../../data/store.tsx';
 import { pairFlags, pairingTitle, youngstersOfPairing } from '../../data/model.ts';
-import { BirdLink, Button, Card, Chip, Empty, ErrorText, Input, PageHeader, useAction } from '../../components/ui.tsx';
+import { BirdLink, Button, Card, Chip, Empty, ErrorText, PageHeader, useAction } from '../../components/ui.tsx';
 import { Comments } from '../../components/Comments.tsx';
-import { AddRingsSheet } from './AddRingsSheet.tsx';
+import { AddRingsSheet, clearLastPair, getLastPairId } from './AddRingsSheet.tsx';
+import { RoundSheet } from './RoundSheet.tsx';
 import { useToast } from '../../components/toast.tsx';
 import { ProgenyCard } from '../races/RecordCards.tsx';
 
@@ -14,6 +15,7 @@ export function PairDetailPage() {
   const store = useStore();
   const nav = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const { busy, error, run } = useAction();
   const toast = useToast();
   const p = id ? m.pairing.get(id) : undefined;
@@ -22,6 +24,7 @@ export function PairDetailPage() {
   const clutches = m.clutchesOf.get(p.id) ?? [];
   const season = m.season.get(p.season_id);
   const count = youngstersOfPairing(m, p).length;
+  const editingClutch = clutches.find((c) => c.id === editing);
 
   return (
     <div className="space-y-4">
@@ -69,16 +72,13 @@ export function PairDetailPage() {
           return (
             <Card key={c.id} className="p-3">
               <div className="flex items-center gap-2">
-                <h3 className="flex-1 font-bold">Round {c.round_no}</h3>
-                <label className="flex items-center gap-1 text-sm">
-                  Laid
-                  <Input
-                    type="date"
-                    className="min-h-10 w-40"
-                    value={c.laid_date ?? ''}
-                    onChange={(e) => run(() => store.update('clutches', c.id, { laid_date: e.target.value || null }))}
-                  />
-                </label>
+                <h3 className="flex-1 font-bold">
+                  Round {c.round_no}
+                  {c.laid_date && <span className="ml-2 text-sm font-normal text-slate-600 dark:text-slate-400">laid {c.laid_date}</span>}
+                </h3>
+                <Button variant="secondary" className="min-h-10 px-3" onClick={() => setEditing(c.id)}>
+                  Edit
+                </Button>
               </div>
               <ul className="mt-2 space-y-1">
                 {ys.map((b) => (
@@ -88,11 +88,8 @@ export function PairDetailPage() {
                   </li>
                 ))}
               </ul>
-              {ys.length === 0 && (
-                <Button variant="ghost" className="mt-1" disabled={busy} onClick={() => run(() => store.remove('clutches', c.id))}>
-                  Delete empty round
-                </Button>
-              )}
+              {ys.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-400">No rings.</p>}
+              {c.notes && <p className="mt-1 whitespace-pre-wrap text-sm">{c.notes}</p>}
             </Card>
           );
         })}
@@ -114,6 +111,7 @@ export function PairDetailPage() {
           if (confirm(msg)) {
             void run(async () => {
               await store.remove('pairings', p.id);
+              if (getLastPairId() === p.id) clearLastPair();
               toast('Pair deleted');
               nav('/pairings', { replace: true });
             });
@@ -123,6 +121,7 @@ export function PairDetailPage() {
         Delete pair
       </Button>
       <AddRingsSheet pairing={p} open={adding} onClose={() => setAdding(false)} />
+      {editingClutch && <RoundSheet clutch={editingClutch} open onClose={() => setEditing(null)} />}
     </div>
   );
 }

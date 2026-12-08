@@ -207,6 +207,15 @@ export function SeasonsPage() {
                 <span className="flex-1">
                   <strong>{s.name}</strong> <span className="text-sm text-slate-600 dark:text-slate-400">· {n} pairs</span>
                 </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    const v = prompt('Season name', s.name)?.trim();
+                    if (v && v !== s.name) void run(() => store.update('seasons', s.id, { name: v }));
+                  }}
+                >
+                  Rename
+                </Button>
                 {s.is_active ? (
                   <Chip tone="ok">Active</Chip>
                 ) : (

@@ -5,7 +5,7 @@ import { originOf, pairFlags, pairingTitle, seasonStats, youngstersOfPairing } f
 import type { Bird } from '../../data/types.ts';
 import { BirdName, Button, cx } from '../../components/ui.tsx';
 import { AlertIcon, ChevronIcon, PlusIcon, RingIcon } from '../../components/icons.tsx';
-import { AddRingsSheet, getLastPairId } from '../pairings/AddRingsSheet.tsx';
+import { AddRingsSheet, getLastPairId, clearLastPair } from '../pairings/AddRingsSheet.tsx';
 import { useInstall } from '../../app/install.ts';
 import { useMergeSuggestionCount } from '../birds/MergeSuggestionsPage.tsx';
 
@@ -132,8 +132,11 @@ function InstallBanner() {
 function ContinueRinging() {
   const m = useModel();
   const [open, setOpen] = useState(false);
+  const [, setCleared] = useState(0);
   const id = getLastPairId();
-  const p = id ? m.pairing.get(id) : undefined;
+  const found = id ? m.pairing.get(id) : undefined;
+  // Only pairs in the active breeding season are worth continuing.
+  const p = found && m.season.get(found.season_id)?.is_active ? found : undefined;
   if (!p) {
     return (
       <Link to="/pairings" className="flex items-center gap-3 rounded-2xl bg-slate-900 p-4 text-white dark:bg-amber-400 dark:text-slate-950">
@@ -151,7 +154,19 @@ function ContinueRinging() {
   const lastRings = last ? (m.youngstersOf.get(last.id) ?? []).map((b) => b.ring_number).join('/') : '';
   return (
     <section className="rounded-2xl bg-slate-900 p-4 text-white dark:bg-slate-800">
-      <p className="text-xs font-semibold uppercase tracking-wide text-amber-300">Continue ringing</p>
+      <div className="flex items-center">
+        <p className="flex-1 text-xs font-semibold uppercase tracking-wide text-amber-300">Continue ringing</p>
+        <button
+          type="button"
+          className="-my-2 min-h-11 px-2 text-sm text-slate-300 underline underline-offset-4"
+          onClick={() => {
+            clearLastPair();
+            setCleared((n) => n + 1);
+          }}
+        >
+          Done with this pair
+        </button>
+      </div>
       <Link to={`/pairings/${p.id}`} className="mt-1 flex items-center gap-3">
         <span className="rounded-lg bg-amber-400 px-2 py-1 text-xl font-bold text-slate-950">{pairingTitle(m, p)}</span>
         <span className="flex-1 leading-snug">

@@ -10,18 +10,32 @@ import { useToast } from '../../components/toast.tsx';
 const DEFAULTS_KEY = 'loftbook.ringDefaults';
 const LAST_PAIR_KEY = 'loftbook.lastPair';
 
-/** The pair rings were last added to on this phone (for "Continue ringing" on the home screen). */
-export function getLastPairId(): string | null {
+/** "Continue ringing" stops being offered this long after the last rings were added to a pair. */
+export const CONTINUE_FOR_MS = 10 * 24 * 3600 * 1000;
+
+/** The pair rings were last added to on this phone (for "Continue ringing" on the home screen), if recent. */
+export function getLastPairId(now = Date.now()): string | null {
   try {
-    return localStorage.getItem(LAST_PAIR_KEY);
+    const v = JSON.parse(localStorage.getItem(LAST_PAIR_KEY) ?? 'null');
+    if (v && typeof v.id === 'string' && typeof v.at === 'number' && now - v.at < CONTINUE_FOR_MS) return v.id;
   } catch {
-    return null;
+    /* old plain-id format or bad data: treat as nothing to continue */
   }
+  return null;
 }
 
 function setLastPairId(id: string) {
   try {
-    localStorage.setItem(LAST_PAIR_KEY, id);
+    localStorage.setItem(LAST_PAIR_KEY, JSON.stringify({ id, at: Date.now() }));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Stop offering "Continue ringing" for the last pair. */
+export function clearLastPair() {
+  try {
+    localStorage.removeItem(LAST_PAIR_KEY);
   } catch {
     /* ignore */
   }
@@ -30,7 +44,7 @@ function setLastPairId(id: string) {
 export function loadRingDefaults(seasonYear?: number): RingDefaults {
   try {
     const v = JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? 'null');
-    if (v && v.country && v.code && v.year) return v;
+    if (v && typeof v.country === 'string' && typeof v.code === 'string' && v.year) return v; // letters may be blank (plain ZA rings)
   } catch {
     /* ignore */
   }
@@ -105,9 +119,9 @@ function AddRingsForm({ pairing, onDone }: { pairing: Pairing; onDone: () => voi
         await store.backend.insert(
           'birds',
           parsed.numbers.map((n) => ({
-            ring_country: defaults.country,
+            ring_country: defaults.country.trim() || null,
             ring_number: n,
-            ring_code: defaults.code,
+            ring_code: defaults.code.trim() || null,
             ring_year: defaults.year,
             sire_id: pairing.cock_id,
             dam_id: pairing.hen_id,
@@ -165,7 +179,7 @@ function AddRingsForm({ pairing, onDone }: { pairing: Pairing; onDone: () => voi
 
       <div className="flex items-center gap-2 text-sm">
         <span className="ringnum text-lg">
-          {defaults.country} ···· {defaults.code} {defaults.year}
+          {defaults.country} ···· {defaults.code || '(no letters)'} {defaults.year}
         </span>
         <button type="button" className="min-h-10 px-2 font-semibold text-amber-800 underline dark:text-amber-300" onClick={() => setEditDefaults((v) => !v)}>
           {editDefaults ? 'Done' : 'Change'}
@@ -177,7 +191,7 @@ function AddRingsForm({ pairing, onDone }: { pairing: Pairing; onDone: () => voi
             <Input value={defaults.country} onChange={(e) => { const d = { ...defaults, country: e.target.value.toUpperCase() }; setDefaults(d); saveRingDefaults(d); }} />
           </Field>
           <Field label="Letters">
-            <Input value={defaults.code} onChange={(e) => { const d = { ...defaults, code: e.target.value.toUpperCase() }; setDefaults(d); saveRingDefaults(d); }} />
+            <Input value={defaults.code} placeholder="none" onChange={(e) => { const d = { ...defaults, code: e.target.value.toUpperCase() }; setDefaults(d); saveRingDefaults(d); }} />
           </Field>
           <Field label="Year">
             <Input inputMode="numeric" value={defaults.year} onChange={(e) => { const d = { ...defaults, year: Number(e.target.value) || defaults.year }; setDefaults(d); saveRingDefaults(d); }} />
