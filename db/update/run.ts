@@ -6,12 +6,14 @@ import { writeFileSync } from 'node:fs';
 import { planSync, UPDATE_ID, type Snapshot } from './sync.ts';
 import { planSeason2025, SEASON_2025_ID } from './season2025.ts';
 import { MERGES_2025_ID, planConfirmedMerges } from './merges2025.ts';
+import { PLAIN_ZA_294_ID, planPlainZa294 } from './plainZa294.ts';
 
 // One-off updates, in order. Each runs once; the database records which have been applied.
 const UPDATES: { id: string; plan: (s: Snapshot) => { sql: string[]; report: string[] } }[] = [
   { id: UPDATE_ID, plan: planSync },
   { id: SEASON_2025_ID, plan: planSeason2025 },
   { id: MERGES_2025_ID, plan: planConfirmedMerges },
+  { id: PLAIN_ZA_294_ID, plan: planPlainZa294 },
 ];
 
 const DB = process.env.DB_NAME ?? 'loft-ring-book';
