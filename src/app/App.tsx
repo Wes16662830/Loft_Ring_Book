@@ -12,6 +12,7 @@ import { BirdFormPage } from '../features/birds/BirdFormPage.tsx';
 import { StatsPage } from '../features/stats/StatsPage.tsx';
 import { BoxesPage, MorePage, SeasonsPage, SequencesPage } from '../features/settings/SettingsPages.tsx';
 import { ImportExportPage } from '../features/importExport/ImportExportPage.tsx';
+import { MergeSuggestionsPage } from '../features/birds/MergeSuggestionsPage.tsx';
 
 export function App() {
   const [backend] = useState(() => new ApiBackend());
@@ -34,6 +35,7 @@ export function App() {
             <Route path="seasons" element={<SeasonsPage />} />
             <Route path="sequences" element={<SequencesPage />} />
             <Route path="import-export" element={<ImportExportPage />} />
+            <Route path="merges" element={<MergeSuggestionsPage />} />
             <Route path="*" element={<p className="py-10 text-center">Page not found.</p>} />
           </Route>
         </Routes>

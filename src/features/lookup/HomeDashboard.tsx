@@ -7,6 +7,7 @@ import { BirdName, Button, cx } from '../../components/ui.tsx';
 import { AlertIcon, ChevronIcon, PlusIcon, RingIcon } from '../../components/icons.tsx';
 import { AddRingsSheet, getLastPairId } from '../pairings/AddRingsSheet.tsx';
 import { useInstall } from '../../app/install.ts';
+import { useMergeSuggestionCount } from '../birds/MergeSuggestionsPage.tsx';
 
 /** Shown under the search box when nothing is typed. */
 export function HomeDashboard() {
@@ -18,6 +19,7 @@ export function HomeDashboard() {
   const zero = s.zero.filter((r) => producing.has(r.pairing.pairing_no)).length;
   const gaps = s.usage.reduce((a, u) => a + u.gaps.length, 0);
   const warnings = s.rows.flatMap((r) => pairFlags(m, r.pairing).filter((f) => f.level === 'warn'));
+  const merges = useMergeSuggestionCount();
 
   const seasonYoung = new Set(s.rows.flatMap((r) => youngstersOfPairing(m, r.pairing).map((b) => b.id)));
   const recent = m.data.birds
@@ -56,6 +58,16 @@ export function HomeDashboard() {
             ))}
           </ul>
         </Panel>
+      )}
+
+      {merges > 0 && (
+        <Link to="/merges" className="flex items-center gap-3 rounded-2xl border border-sky-300 bg-sky-50 p-4 text-sky-950 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
+          <AlertIcon size={24} className="shrink-0" />
+          <span className="flex-1">
+            <strong>Same bird?</strong> {merges} record{merges > 1 ? 's' : ''} may be entered twice
+          </span>
+          <ChevronIcon size={20} />
+        </Link>
       )}
 
       {(warnings.length > 0 || zero > 0) && (

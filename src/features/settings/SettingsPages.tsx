@@ -16,6 +16,7 @@ export function MorePage() {
     ['/boxes', 'Boxes'],
     ['/seasons', 'Seasons'],
     ['/sequences', 'Ring sequences'],
+    ['/merges', 'Same bird? (suggested merges)'],
     ['/import-export', 'Import / Export'],
   ];
   return (
