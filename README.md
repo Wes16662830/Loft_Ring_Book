@@ -74,6 +74,7 @@ npm test
 - ring parsing (`2927/2928`, `3901`, `ZA 3979 BORD 2026`)
 - duplicate and gap detection, CSV, lookup and stats
 - the seed totals: 39 and 30 pairs, 137 youngsters, no duplicates, and gaps 3969–3972, 3987, 3989–3991, 3993, 3994 and 29407–29409
+- the 2025 season load (`db/update/season2025.ts`): ring years, duplicates noted on the pair, parents reused, nothing added twice
 - the one-off sheet update (`db/update/`), run against a copy of the database as first seeded: the result must match a fresh seed of the new sheet, keep rings and comments added in the app, and change nothing on a second run
 - the API, run against the **real `db/schema.sql` and `db/seed.sql` on SQLite**: duplicate rings, delete rules, merge, atomic inserts, request limits
 
