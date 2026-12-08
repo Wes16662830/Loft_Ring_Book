@@ -73,6 +73,51 @@ export interface Comment {
   created_at: string;
 }
 
+/** A Benzing race or training toss (read-only copy). */
+export interface Race {
+  id: number;
+  season: number;
+  kind: 'race' | 'training';
+  name: string;
+  race_date: string;
+  liberation_time: string | null;
+  age_category: string | null;
+  status: string | null;
+  min_distance_km: number | null;
+  max_distance_km: number | null;
+  birds_basketed: number | null;
+  fanciers: number | null;
+  arrivals_total: number | null;
+  winner_speed: number | null;
+  loft_basketed: number | null;
+  synced_at: string | null;
+}
+
+/** One of this loft's clockings in a race (read-only copy). */
+export interface RaceArrival {
+  race_id: number;
+  ring: string;
+  ring_country: string | null;
+  ring_year: number | null;
+  ring_code: string | null;
+  ring_number: number | null;
+  rank: number;
+  speed: number;
+  distance_km: number | null;
+  arrival_day: number | null;
+  arrival_time: string | null;
+  loft_order: number | null;
+}
+
+/** A bird sent to a one-loft race for a racing season. */
+export interface OlrEntry {
+  id: string;
+  bird_id: string;
+  season: number;
+  name: string | null;
+  created_at?: string;
+}
+
 export interface Tables {
   birds: Bird;
   boxes: Box;
@@ -81,7 +126,12 @@ export interface Tables {
   clutches: Clutch;
   ring_sequences: RingSequenceRow;
   comments: Comment;
+  olr_entries: OlrEntry;
 }
 export type TableName = keyof Tables;
 
-export type AllData = { [K in TableName]: Tables[K][] };
+export type AllData = { [K in Exclude<TableName, 'olr_entries'>]: Tables[K][] } & {
+  olr_entries?: OlrEntry[];
+  races?: Race[];
+  race_arrivals?: RaceArrival[];
+};

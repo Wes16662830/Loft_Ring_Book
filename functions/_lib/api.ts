@@ -1,5 +1,7 @@
 // Loft Book API. Pure request → response logic over a minimal D1-compatible interface,
 // so the same code runs on Cloudflare D1 and on node:sqlite in the tests.
+import { BenzingError, syncRace, syncSeason, type Fetcher } from './benzing.ts';
+
 
 export interface Stmt {
   bind(...values: unknown[]): Stmt;
@@ -26,10 +28,13 @@ const COLUMNS: Record<string, string[]> = {
   clutches: ['pairing_id', 'round_no', 'laid_date', 'notes'],
   ring_sequences: ['country', 'code', 'year', 'start_no', 'end_no', 'notes'],
   comments: ['bird_id', 'pairing_id', 'body'],
+  olr_entries: ['bird_id', 'season', 'name'],
 };
 const BOOLEANS: Record<string, string[]> = { boxes: ['active'], seasons: ['is_active'] };
 // Insert order for a full restore: referenced tables first.
-export const TABLES = ['seasons', 'boxes', 'ring_sequences', 'birds', 'pairings', 'clutches', 'comments'];
+export const TABLES = ['seasons', 'boxes', 'ring_sequences', 'birds', 'pairings', 'clutches', 'comments', 'olr_entries'];
+// Read-only copies of Benzing results, returned with the data but only written by the sync.
+const RESULT_TABLES = ['races', 'race_arrivals'];
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -93,7 +98,7 @@ function insertStmts(db: Db, table: string, rows: Record<string, unknown>[]): { 
 
 async function loadAll(db: Db) {
   const out: Record<string, unknown[]> = {};
-  for (const t of TABLES) {
+  for (const t of [...TABLES, ...RESULT_TABLES]) {
     const { results } = await db.prepare(`SELECT * FROM ${t}`).all();
     out[t] = results.map((r) => fromDb(t, r as Record<string, unknown>));
   }
@@ -155,7 +160,7 @@ async function mergeBirds(db: Db, keepId: string, dropId: string) {
  *   DELETE /api/:table/:id           → delete
  *   POST   /api/merge-birds {keepId, dropId}
  */
-export async function handleApi(db: Db, method: string, path: string, body: unknown): Promise<ApiResponse> {
+export async function handleApi(db: Db, method: string, path: string, body: unknown, fetcher: Fetcher = (u, i) => fetch(u, i)): Promise<ApiResponse> {
   try {
     const parts = path.replace(/^\/?api\/?/, '').split('/').filter(Boolean);
     const [first, id] = parts;
@@ -167,6 +172,16 @@ export async function handleApi(db: Db, method: string, path: string, body: unkn
       const b = (body ?? {}) as { keepId?: string; dropId?: string };
       await mergeBirds(db, String(b.keepId ?? ''), String(b.dropId ?? ''));
       return { status: 200, body: { ok: true } };
+    }
+
+    // Benzing sync, driven by the app one step at a time (a request may only make ~50 outside calls).
+    //   POST /api/benzing/season/2026 → update the race list, returns races to read
+    //   POST /api/benzing/race/6975   → read one race's arrivals
+    if (method === 'POST' && first === 'benzing') {
+      const n = Number(parts[2]);
+      if (parts[1] === 'season' && n >= 2000 && n <= 2200) return { status: 200, body: { races: await syncSeason(db, fetcher, n) } };
+      if (parts[1] === 'race' && Number.isInteger(n) && n > 0) return { status: 200, body: await syncRace(db, fetcher, n) };
+      throw new HttpError(404, 'Not found.');
     }
 
     if (!first || !(first in COLUMNS)) throw new HttpError(404, 'Not found.');
@@ -207,7 +222,7 @@ export async function handleApi(db: Db, method: string, path: string, body: unkn
 
     throw new HttpError(405, 'Method not allowed.');
   } catch (e) {
-    const err = e instanceof HttpError ? e : friendly(e);
+    const err = e instanceof HttpError ? e : e instanceof BenzingError ? new HttpError(502, e.message) : friendly(e);
     return { status: err.status, body: { error: err.message } };
   }
 }

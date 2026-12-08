@@ -6,6 +6,7 @@ import { BirdLink, Button, Card, Chip, Empty, ErrorText, Input, PageHeader, useA
 import { Comments } from '../../components/Comments.tsx';
 import { AddRingsSheet } from './AddRingsSheet.tsx';
 import { useToast } from '../../components/toast.tsx';
+import { ProgenyCard } from '../races/RecordCards.tsx';
 
 export function PairDetailPage() {
   const { id } = useParams();
@@ -96,6 +97,8 @@ export function PairDetailPage() {
           );
         })}
       </section>
+
+      <ProgenyCard pairing={p} />
 
       <Comments pairingId={p.id} />
 

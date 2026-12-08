@@ -9,6 +9,7 @@ import { Comments } from '../../components/Comments.tsx';
 import { PairLine } from '../../components/PairSummary.tsx';
 import { useToast } from '../../components/toast.tsx';
 import { Pedigree } from './Pedigree.tsx';
+import { BirdRacingCard, ProgenyCard } from '../races/RecordCards.tsx';
 
 export function BirdPage() {
   const { id } = useParams();
@@ -87,6 +88,10 @@ export function BirdPage() {
       </Card>
 
       <Pedigree bird={b} />
+
+      <BirdRacingCard bird={b} />
+
+      {offspring.length > 0 && <ProgenyCard bird={b} />}
 
       {pairs.length > 0 && (
         <section className="space-y-2">

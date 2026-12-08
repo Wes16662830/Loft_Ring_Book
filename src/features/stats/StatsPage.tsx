@@ -4,8 +4,30 @@ import { useModel } from '../../data/store.tsx';
 import { pairFlags, pairingTitle, seasonStats } from '../../data/model.ts';
 import { findDuplicateRings, formatRing } from '../../lib/rings.ts';
 import { BirdName, Card, Chip, Empty, PageHeader, Select } from '../../components/ui.tsx';
+import { useSearchParams } from 'react-router-dom';
+import { Tabs } from '../races/racingUi.tsx';
+import { RacingStats } from './RacingStats.tsx';
 
 export function StatsPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'breeding' ? 'breeding' : 'racing';
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Stats" />
+      <Tabs
+        tabs={[
+          ['racing', 'Racing'],
+          ['breeding', 'Breeding records'],
+        ]}
+        value={tab}
+        onChange={(t) => setParams(t === 'racing' ? {} : { tab: t }, { replace: true })}
+      />
+      {tab === 'racing' ? <RacingStats /> : <BreedingStats />}
+    </div>
+  );
+}
+
+function BreedingStats() {
   const m = useModel();
   const [seasonId, setSeasonId] = useState(m.activeSeason?.id ?? '');
   const s = seasonStats(m, seasonId);
@@ -18,7 +40,6 @@ export function StatsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Stats" />
       {m.data.seasons.length > 1 && (
         <Select value={seasonId} onChange={(e) => setSeasonId(e.target.value)} aria-label="Season">
           {[...m.data.seasons].sort((a, b) => b.year - a.year).map((x) => (

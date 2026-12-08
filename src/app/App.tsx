@@ -13,6 +13,7 @@ import { StatsPage } from '../features/stats/StatsPage.tsx';
 import { BoxesPage, MorePage, SeasonsPage, SequencesPage } from '../features/settings/SettingsPages.tsx';
 import { ImportExportPage } from '../features/importExport/ImportExportPage.tsx';
 import { MergeSuggestionsPage } from '../features/birds/MergeSuggestionsPage.tsx';
+import { RaceDetailPage, RacesPage } from '../features/races/RacesPage.tsx';
 
 export function App() {
   const [backend] = useState(() => new ApiBackend());
@@ -36,6 +37,8 @@ export function App() {
             <Route path="sequences" element={<SequencesPage />} />
             <Route path="import-export" element={<ImportExportPage />} />
             <Route path="merges" element={<MergeSuggestionsPage />} />
+            <Route path="races" element={<RacesPage />} />
+            <Route path="races/:id" element={<RaceDetailPage />} />
             <Route path="*" element={<p className="py-10 text-center">Page not found.</p>} />
           </Route>
         </Routes>

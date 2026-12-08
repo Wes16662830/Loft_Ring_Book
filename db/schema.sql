@@ -111,3 +111,54 @@ CREATE TABLE IF NOT EXISTS data_updates (
   id          TEXT PRIMARY KEY,
   applied_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+
+-- ---------------------------------------------------------------------------------------------
+-- Race results pulled from Benzing Live (read-only copies; re-synced from Benzing, never edited here).
+-- One row per race or training toss of the club.
+CREATE TABLE IF NOT EXISTS races (
+  id              INTEGER PRIMARY KEY,          -- Benzing race id
+  season          INTEGER NOT NULL,             -- racing season (year)
+  kind            TEXT NOT NULL DEFAULT 'race' CHECK (kind IN ('race', 'training')),
+  name            TEXT NOT NULL,
+  race_date       TEXT NOT NULL,                -- YYYY-MM-DD
+  liberation_time TEXT,
+  age_category    TEXT,                         -- Benzing: D = old birds, M = young birds
+  status          TEXT,
+  min_distance_km REAL,
+  max_distance_km REAL,
+  birds_basketed  INTEGER,                      -- whole club
+  fanciers        INTEGER,
+  arrivals_total  INTEGER,                      -- whole club, birds clocked
+  winner_speed    REAL,                         -- m/min of the first bird
+  loft_basketed   INTEGER,                      -- birds this loft sent (0 when none clocked: unknown)
+  synced_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS races_season_idx ON races (season, race_date);
+
+-- This loft's clockings. Linked to birds by ring, not by id, so a bird added later links by itself.
+CREATE TABLE IF NOT EXISTS race_arrivals (
+  race_id       INTEGER NOT NULL REFERENCES races(id) ON DELETE CASCADE,
+  ring          TEXT NOT NULL,                  -- as Benzing writes it: ZA-2025-BORD-3404
+  ring_country  TEXT,
+  ring_year     INTEGER,
+  ring_code     TEXT,
+  ring_number   INTEGER,
+  rank          INTEGER NOT NULL,               -- club position (unique)
+  speed         REAL NOT NULL,                  -- m/min
+  distance_km   REAL,
+  arrival_day   INTEGER,
+  arrival_time  TEXT,
+  loft_order    INTEGER,                        -- nth bird home for this loft
+  PRIMARY KEY (race_id, ring)
+);
+CREATE INDEX IF NOT EXISTS race_arrivals_ring_idx ON race_arrivals (ring_number, ring_year);
+
+-- Birds sent to a one-loft race (OLR) for a racing season: not counted as lost when absent from club races.
+CREATE TABLE IF NOT EXISTS olr_entries (
+  id          TEXT PRIMARY KEY,
+  bird_id     TEXT NOT NULL REFERENCES birds(id) ON DELETE CASCADE,
+  season      INTEGER NOT NULL,
+  name        TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS olr_entries_bird_idx ON olr_entries (bird_id);

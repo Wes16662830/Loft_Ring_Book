@@ -1,12 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useStore } from '../data/store.tsx';
 import { cx } from '../components/ui.tsx';
-import { MenuIcon, PairsIcon, SearchIcon, StatsIcon } from '../components/icons.tsx';
+import { FlagIcon, MenuIcon, PairsIcon, SearchIcon, StatsIcon } from '../components/icons.tsx';
 import { ToastProvider } from '../components/toast.tsx';
 
 const tabs = [
   { to: '/', label: 'Lookup', Icon: SearchIcon, end: true },
   { to: '/pairings', label: 'Pairs', Icon: PairsIcon },
+  { to: '/races', label: 'Races', Icon: FlagIcon },
   { to: '/stats', label: 'Stats', Icon: StatsIcon },
   { to: '/more', label: 'More', Icon: MenuIcon },
 ];
@@ -26,7 +27,7 @@ export function Layout() {
         )}
         <main className="flex-1 px-4 pb-28">{model ? <Outlet /> : !error && <Loading />}</main>
         <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-300 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-700 dark:bg-slate-950/95">
-          <ul className="mx-auto grid max-w-xl grid-cols-4">
+          <ul className="mx-auto grid max-w-xl grid-cols-5">
             {tabs.map(({ to, label, Icon, end }) => (
               <li key={to}>
                 <NavLink
@@ -41,7 +42,7 @@ export function Layout() {
                 >
                   {({ isActive }) => (
                     <>
-                      <span className={cx('rounded-full px-4 py-1', isActive && 'bg-amber-300 text-slate-950 dark:bg-amber-400/20 dark:text-amber-300')}>
+                      <span className={cx('rounded-full px-3 py-1', isActive && 'bg-amber-300 text-slate-950 dark:bg-amber-400/20 dark:text-amber-300')}>
                         <Icon size={22} />
                       </span>
                       {label}

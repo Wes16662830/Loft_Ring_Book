@@ -6,6 +6,10 @@ export interface Backend {
   update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>): Promise<void>;
   remove(table: TableName, id: string): Promise<void>;
   mergeBirds(keepId: string, dropId: string): Promise<void>;
+  /** Benzing: update a season's race list; returns the races whose arrivals need reading. */
+  syncSeason(year: number): Promise<{ races: { id: number; name: string; race_date: string; stale: boolean }[] }>;
+  /** Benzing: read one race's arrivals. */
+  syncRace(id: number): Promise<{ raceId: number; arrivals: number; mine: number }>;
 }
 
 export class BackendError extends Error {}
@@ -42,5 +46,11 @@ export class ApiBackend implements Backend {
   }
   async mergeBirds(keepId: string, dropId: string) {
     await call('POST', 'merge-birds', { keepId, dropId });
+  }
+  syncSeason(year: number) {
+    return call<{ races: { id: number; name: string; race_date: string; stale: boolean }[] }>('POST', `benzing/season/${year}`, {});
+  }
+  syncRace(id: number) {
+    return call<{ raceId: number; arrivals: number; mine: number }>('POST', `benzing/race/${id}`, {});
   }
 }

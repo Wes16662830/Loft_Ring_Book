@@ -41,9 +41,9 @@ export function HomeDashboard() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
-        <Tile to="/stats" value={s.totalYoungsters} label="Youngsters" />
+        <Tile to="/stats?tab=breeding" value={s.totalYoungsters} label="Youngsters" />
         <Tile to={`/pairings?no=${latestNo || 1}`} value={s.rows.filter((r) => r.pairing.pairing_no === latestNo).length} label={latestNo ? `Pairs · P${latestNo}` : 'Pairs'} />
-        <Tile to="/stats" value={gaps} label="Ring gaps" tone={gaps ? 'warn' : undefined} />
+        <Tile to="/stats?tab=breeding" value={gaps} label="Ring gaps" tone={gaps ? 'warn' : undefined} />
       </div>
 
       <InstallBanner />
@@ -71,7 +71,7 @@ export function HomeDashboard() {
       )}
 
       {(warnings.length > 0 || zero > 0) && (
-        <Link to="/stats" className="flex items-center gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
+        <Link to="/stats?tab=breeding" className="flex items-center gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
           <AlertIcon size={24} className="shrink-0" />
           <span className="flex-1">
             <strong>Worth checking:</strong>{' '}
