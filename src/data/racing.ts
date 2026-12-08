@@ -47,6 +47,9 @@ export interface RingKey {
   code: string | null;
   number: number | null;
 }
+/** Race-result ring codes that stand for the loft's own codes (old loft, 2024 results). */
+export const RING_CODE_ALIASES: Record<string, string[]> = { WKP: ['OUD', 'BORD'] };
+
 export const ringKeyOf = (r: RingKey) => `${(r.country ?? '').toUpperCase()}|${r.number}|${(r.code ?? '').toUpperCase()}|${r.year ?? 0}`;
 
 export interface Racing {
@@ -87,6 +90,15 @@ export function buildRacing(m: Model, today = new Date().toISOString().slice(0, 
   const birdByRing = new Map<string, Bird>();
   for (const b of m.data.birds) if (b.ring_number != null) birdByRing.set(ringKeyOf({ country: b.ring_country, year: b.ring_year, code: b.ring_code, number: b.ring_number }), b);
 
+  // The 2024 results list the old loft's OUD and BORD rings under club code WKP ("ZA-2023-WKP-554" is 554 BORD 2023).
+  // Link a WKP ring to the one bird with that number and year on one of those codes.
+  const aliasBird = (a: RaceArrival): Bird | undefined => {
+    const alias = RING_CODE_ALIASES[(a.ring_code ?? '').toUpperCase()];
+    if (!alias) return undefined;
+    const hits = alias.map((code) => birdByRing.get(ringKeyOf({ country: a.ring_country, year: a.ring_year, code, number: a.ring_number }))).filter((b): b is Bird => !!b);
+    return hits.length === 1 ? hits[0] : undefined;
+  };
+
   const byBird = new Map<string, Clocking[]>();
   const unknown = new Map<string, Clocking[]>();
   for (const a of m.data.race_arrivals ?? []) {
@@ -100,7 +112,7 @@ export function buildRacing(m: Model, today = new Date().toISOString().slice(0, 
       score: Math.max(0, (1 - (a.rank - 1) / field) * 100),
       prize: a.rank <= Math.ceil(field * PRIZE_SHARE),
     };
-    const b = birdByRing.get(ringKeyOf({ country: a.ring_country, year: a.ring_year, code: a.ring_code, number: a.ring_number }));
+    const b = birdByRing.get(ringKeyOf({ country: a.ring_country, year: a.ring_year, code: a.ring_code, number: a.ring_number })) ?? aliasBird(a);
     const target = b ? byBird : unknown;
     const key = b ? b.id : a.ring;
     target.set(key, [...(target.get(key) ?? []), c]);

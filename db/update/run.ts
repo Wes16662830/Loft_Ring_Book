@@ -9,6 +9,8 @@ import { MERGES_2025_ID, planConfirmedMerges } from './merges2025.ts';
 import { PLAIN_ZA_294_ID, planPlainZa294 } from './plainZa294.ts';
 import { OLR_2027_ID, planOlr2027WithTable } from './olr2027.ts';
 import { OLR_2026_ID, planOlr2026 } from './olr2026.ts';
+import { planSeason2023, SEASON_2023_ID } from './season2023.ts';
+import { planSeason2024, SEASON_2024_ID } from './season2024.ts';
 
 // One-off updates, in order. Each runs once; the database records which have been applied.
 const UPDATES: { id: string; plan: (s: Snapshot) => { sql: string[]; report: string[] } }[] = [
@@ -18,6 +20,8 @@ const UPDATES: { id: string; plan: (s: Snapshot) => { sql: string[]; report: str
   { id: PLAIN_ZA_294_ID, plan: planPlainZa294 },
   { id: OLR_2027_ID, plan: planOlr2027WithTable },
   { id: OLR_2026_ID, plan: planOlr2026 },
+  { id: SEASON_2023_ID, plan: planSeason2023 },
+  { id: SEASON_2024_ID, plan: planSeason2024 },
 ];
 
 const DB = process.env.DB_NAME ?? 'loft-ring-book';

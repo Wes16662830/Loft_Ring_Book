@@ -82,6 +82,24 @@ describe('racing stats', () => {
   const rc = buildRacing(m, AFTER);
   const b = (id: string) => m.bird.get(id)!;
 
+  it('links old-loft WKP results to the OUD or BORD bird with that number, only when there is one', () => {
+    const d = data();
+    d.birds.push(
+      bird('o554', { name: null, ring_country: 'ZA', ring_number: 554, ring_code: 'BORD', ring_year: 2023 }),
+      bird('o12', { name: null, ring_country: 'ZA', ring_number: 12, ring_code: 'OUD', ring_year: 2023 }),
+      bird('x7o', { name: null, ring_country: 'ZA', ring_number: 7, ring_code: 'OUD', ring_year: 2023 }),
+      bird('x7b', { name: null, ring_country: 'ZA', ring_number: 7, ring_code: 'BORD', ring_year: 2023 }),
+    );
+    d.races!.push(race(20, 2024, '2024-06-01'));
+    d.race_arrivals!.push(clock(20, 554, 3, 'WKP', 2023), clock(20, 12, 4, 'WKP', 2023), clock(20, 7, 5, 'WKP', 2023), clock(20, 99, 6, 'WKP', 2023));
+    const r = buildRacing(buildModel(d), AFTER);
+    expect(r.byBird.get('o554')).toHaveLength(1);
+    expect(r.byBird.get('o12')).toHaveLength(1);
+    expect(r.byBird.get('x7o')).toBeUndefined(); // 7 is both an OUD and a BORD ring: can't tell
+    expect(r.unknown.has('ZA-2023-WKP-7')).toBe(true);
+    expect(r.unknown.has('ZA-2023-WKP-99')).toBe(true);
+  });
+
   it('scores clockings: position %, % beaten and prize (top 20 %)', () => {
     const c = rc.byBird.get('y1')!;
     expect(c.map((x) => x.prize)).toEqual([true, true, false, true]);

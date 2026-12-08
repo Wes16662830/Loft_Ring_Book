@@ -39,6 +39,15 @@ export function leadingRing(name: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** An OUD ring at the start of a name: "05 oud", "Race - 05OUD23", "Race 23 Oudeluck (…)", "128OUD24". */
+export function leadingOudRing(name: string): { number: number; year: number | null } | null {
+  const m = name.trim().match(/^(?:race\s*-?\s*)?(\d{1,4})\s*oud(?:eluck)?\s*(\d{2})?(?![A-Za-z\d])/i);
+  return m ? { number: Number(m[1]), year: m[2] ? 2000 + Number(m[2]) : null } : null;
+}
+
+/** Youngsters on a one-loft race ring ("069 Karoo", "5064 Reon (R6)"): the number is not a club ring. */
+const OLR_NAME = /^\d+\s+(karoo|diaz|reon)\b/i;
+
 function words(name: string): string[] {
   return name
     .toLowerCase()
@@ -79,11 +88,25 @@ export function mergeSuggestions(m: Model, dismissed: Set<string> = new Set()): 
   const ringed = new Map<number, Bird[]>();
   for (const b of m.data.birds) if (b.ring_number != null) ringed.set(b.ring_number, [...(ringed.get(b.ring_number) ?? []), b]);
 
+  // A bird already breeding before a youngster's ring year can't be that youngster.
+  const seasonYear = new Map(m.data.seasons.map((s) => [s.id, s.year]));
+  const firstBred = new Map<string, number>();
+  for (const p of m.data.pairings) {
+    const y = seasonYear.get(p.season_id);
+    if (y == null) continue;
+    for (const id of [p.cock_id, p.hen_id]) firstBred.set(id, Math.min(firstBred.get(id) ?? y, y));
+  }
+
   for (const b of named) {
-    const n = leadingRing(b.name!);
+    if (OLR_NAME.test(b.name!)) continue;
+    const oud = leadingOudRing(b.name!);
+    const n = oud?.number ?? leadingRing(b.name!);
     if (n == null) continue;
-    for (const y of ringed.get(n) ?? []) {
+    const candidates = (ringed.get(n) ?? []).filter((y) => !oud || ((y.ring_code ?? '').toUpperCase() === 'OUD' && (oud.year == null || y.ring_year === oud.year)));
+    for (const y of candidates) {
       if (y.name && y.name.trim()) continue; // already named: a different bird
+      const bred = firstBred.get(b.id);
+      if (bred != null && y.ring_year != null && bred < y.ring_year) continue;
       if (y.sex !== 'unknown' && b.sex !== 'unknown' && y.sex !== b.sex) continue;
       if (y.sire_id === b.id || y.dam_id === b.id || together(y.id, b.id)) continue;
       const key = suggestionKey(b.id, y.id);
@@ -110,6 +133,7 @@ export function mergeSuggestions(m: Model, dismissed: Set<string> = new Set()): 
     for (let j = i + 1; j < named.length; j++) {
       const a = named[i];
       const b = named[j];
+      if (OLR_NAME.test(a.name!) || OLR_NAME.test(b.name!)) continue;
       if (a.sex !== b.sex && a.sex !== 'unknown' && b.sex !== 'unknown') continue;
       if (a.sire_id === b.id || a.dam_id === b.id || b.sire_id === a.id || b.dam_id === a.id || together(a.id, b.id)) continue;
       const key = suggestionKey(a.id, b.id);
