@@ -108,7 +108,7 @@ export function buildRacing(m: Model, today = new Date().toISOString().slice(0, 
   for (const list of [...byBird.values(), ...unknown.values()]) list.sort((x, y) => x.race.race_date.localeCompare(y.race.race_date));
 
   const olr = new Map<string, OlrEntry[]>();
-  for (const e of m.data.olr_entries ?? []) olr.set(e.bird_id, [...(olr.get(e.bird_id) ?? []), e]);
+  for (const e of m.data.olr_entries ?? []) if (e.bird_id) olr.set(e.bird_id, [...(olr.get(e.bird_id) ?? []), e]);
   const latest = [...seasons.keys()].sort((a, b) => b - a)[0] ?? null;
   const kept = new Set(m.data.pairings.flatMap((p) => [p.cock_id, p.hen_id]));
   return { seasons, seasonOver, race, arrivalsOf, byBird, unknown, olr, kept, latestSeason: latest };

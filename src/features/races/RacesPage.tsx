@@ -43,6 +43,11 @@ export function RacesPage() {
         {sync.progress ?? (last ? `From Benzing Live · updated ${new Date(last).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'From Benzing Live (QRPC)')}
       </p>
       <ErrorText>{sync.error && `Couldn't update from Benzing: ${sync.error}`}</ErrorText>
+      <Link to="/olr" className="flex min-h-12 items-center gap-2 rounded-2xl border border-slate-300 px-3 font-semibold dark:border-slate-700">
+        <span className="flex-1">One-loft races</span>
+        <span className="text-sm font-normal text-slate-600 dark:text-slate-400">{(m.data.olr_entries ?? []).filter((e) => e.bird_id || e.bird_name).length} birds</span>
+        <ChevronIcon size={18} />
+      </Link>
 
       {seasons.length === 0 ? (
         <Empty>{sync.running ? 'Pulling your races from Benzing…' : 'No races yet. Tap Update to pull them from Benzing.'}</Empty>

@@ -28,7 +28,7 @@ const COLUMNS: Record<string, string[]> = {
   clutches: ['pairing_id', 'round_no', 'laid_date', 'notes'],
   ring_sequences: ['country', 'code', 'year', 'start_no', 'end_no', 'notes'],
   comments: ['bird_id', 'pairing_id', 'body'],
-  olr_entries: ['bird_id', 'season', 'name'],
+  olr_entries: ['season', 'name', 'team', 'bird_id', 'ring_text', 'bird_name', 'strain', 'stocktake', 'notes', 'sort_order'],
 };
 const BOOLEANS: Record<string, string[]> = { boxes: ['active'], seasons: ['is_active'] };
 // Insert order for a full restore: referenced tables first.

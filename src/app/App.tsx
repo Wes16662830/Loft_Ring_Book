@@ -13,6 +13,7 @@ import { StatsPage } from '../features/stats/StatsPage.tsx';
 import { BoxesPage, MorePage, SeasonsPage, SequencesPage } from '../features/settings/SettingsPages.tsx';
 import { ImportExportPage } from '../features/importExport/ImportExportPage.tsx';
 import { MergeSuggestionsPage } from '../features/birds/MergeSuggestionsPage.tsx';
+import { OlrPage } from '../features/olr/OlrPage.tsx';
 import { RaceDetailPage, RacesPage } from '../features/races/RacesPage.tsx';
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
             <Route path="boxes" element={<BoxesPage />} />
             <Route path="seasons" element={<SeasonsPage />} />
             <Route path="sequences" element={<SequencesPage />} />
+            <Route path="olr" element={<OlrPage />} />
             <Route path="import-export" element={<ImportExportPage />} />
             <Route path="merges" element={<MergeSuggestionsPage />} />
             <Route path="races" element={<RacesPage />} />

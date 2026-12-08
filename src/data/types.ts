@@ -109,12 +109,22 @@ export interface RaceArrival {
   loft_order: number | null;
 }
 
-/** A bird sent to a one-loft race for a racing season. */
+/** A one-loft race entry for a racing season: a bird in a team at a race, or an open slot (no bird). */
 export interface OlrEntry {
   id: string;
-  bird_id: string;
   season: number;
+  /** The race / loft, e.g. "Diaz Challenge". */
   name: string | null;
+  team: string | null;
+  bird_id: string | null;
+  /** Ring as written when no bird is linked (e.g. "2027"). */
+  ring_text: string | null;
+  /** The bird's name at the race. */
+  bird_name: string | null;
+  strain: string | null;
+  stocktake: string | null;
+  notes: string | null;
+  sort_order: number;
   created_at?: string;
 }
 

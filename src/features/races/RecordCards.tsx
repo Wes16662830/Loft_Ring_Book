@@ -2,7 +2,7 @@
 // Shown on the bird and pair pages, with the same season / all-time choice as the Stats page.
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useModel, useStore } from '../../data/store.tsx';
+import { useModel } from '../../data/store.tsx';
 import {
   birdSeasons,
   breederRankings,
@@ -14,8 +14,8 @@ import {
   type Clocking,
 } from '../../data/racing.ts';
 import type { Bird, Pairing } from '../../data/types.ts';
-import { BirdName, Button, Card, Chip, ErrorText, Field, Input, Sheet, useAction } from '../../components/ui.tsx';
-import { useToast } from '../../components/toast.tsx';
+import { BirdName, Button, Card, Chip } from '../../components/ui.tsx';
+import { OlrEntrySheet, type OlrDraft } from '../olr/OlrEntrySheet.tsx';
 import { ALL_TIME, bredLabel, fmtDate, Metric, n0, pct, SeasonChips, StatusChip, useRacing } from './racingUi.tsx';
 
 const mateName = (b: Bird | undefined) => b?.name ?? (b?.ring_number != null ? String(b.ring_number) : '?');
@@ -26,14 +26,13 @@ export function BirdRacingCard({ bird }: { bird: Bird }) {
   const m = useModel();
   const rc = useRacing();
   const recs = birdSeasons(m, rc, bird);
-  const [olrOpen, setOlrOpen] = useState(false);
   const olr = rc.olr.get(bird.id) ?? [];
   if (!recs.length && !olr.length) {
     return (
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Racing</h2>
         <p className="text-slate-600 dark:text-slate-400">{bird.ring_number == null ? 'No ring recorded, so no race results can be linked.' : 'No race results for this ring.'}</p>
-        <OlrButton bird={bird} open={olrOpen} setOpen={setOlrOpen} />
+        <OlrButton bird={bird} />
       </section>
     );
   }
@@ -50,7 +49,7 @@ export function BirdRacingCard({ bird }: { bird: Bird }) {
               <StatusChip status={r.status} />
             </div>
             {r.lastSeen && r.status !== 'finished' && <p className="text-sm">Last clocked at {r.lastSeen.name} ({fmtDate(r.lastSeen.race_date)}).</p>}
-            {r.olr && <p className="text-sm">At a one-loft race{r.olr.name ? `: ${r.olr.name}` : ''}.</p>}
+            {r.olr && <p className="text-sm">At a one-loft race{r.olr.name ? `: ${r.olr.name}` : ''}{r.olr.bird_name ? ` as ${r.olr.bird_name}` : ''}.</p>}
             {r.clockings.length > 0 && (
               <>
                 <div className="grid grid-cols-4 gap-2">
@@ -64,7 +63,7 @@ export function BirdRacingCard({ bird }: { bird: Bird }) {
             )}
           </Card>
         ))}
-      <OlrButton bird={bird} open={olrOpen} setOpen={setOlrOpen} />
+      <OlrButton bird={bird} />
     </section>
   );
 }
@@ -88,59 +87,37 @@ function ClockingList({ clockings }: { clockings: Clocking[] }) {
   );
 }
 
-function OlrButton({ bird, open, setOpen }: { bird: Bird; open: boolean; setOpen: (o: boolean) => void }) {
+function OlrButton({ bird }: { bird: Bird; open?: boolean; setOpen?: (o: boolean) => void }) {
   const m = useModel();
-  const store = useStore();
   const rc = useRacing();
-  const toast = useToast();
-  const { busy, error, run } = useAction();
+  const [editing, setEditing] = useState<OlrDraft | null>(null);
   const first = firstRacingSeason(m, bird) ?? rc.latestSeason ?? new Date().getFullYear();
-  const [season, setSeason] = useState(String(first));
-  const [name, setName] = useState('');
-  const entries = rc.olr.get(bird.id) ?? [];
+  const entries = (rc.olr.get(bird.id) ?? []).slice().sort((a, b) => b.season - a.season);
   return (
     <>
       {entries.map((e) => (
-        <div key={e.id} className="flex items-center gap-2 text-sm">
-          <Chip tone="info">One-loft race {e.season}{e.name ? ` · ${e.name}` : ''}</Chip>
-          <button
-            type="button"
-            className="min-h-10 px-2 text-slate-500 underline"
-            disabled={busy}
-            onClick={() => run(async () => { await store.remove('olr_entries', e.id); toast('One-loft race entry removed'); })}
-          >
-            Remove
-          </button>
-        </div>
+        <button
+          key={e.id}
+          type="button"
+          onClick={() => setEditing(e)}
+          className="flex min-h-12 w-full items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-left dark:border-sky-800 dark:bg-sky-950"
+        >
+          <span className="flex-1">
+            <span className="block font-semibold">
+              One-loft race {e.season}
+              {e.name ? ` · ${e.name}` : ''}
+            </span>
+            <span className="block text-sm text-slate-600 dark:text-slate-400">
+              {[e.bird_name, e.team, e.stocktake].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <span className="text-sm font-semibold underline">Edit</span>
+        </button>
       ))}
-      <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+      <Button variant="secondary" className="w-full" onClick={() => setEditing({ season: first, bird_id: bird.id })}>
         Sent to a one-loft race…
       </Button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="One-loft race">
-        <div className="space-y-3">
-          <p>Birds at a one-loft race aren’t clocked in club races, so they aren’t counted as lost and don’t count against their parents.</p>
-          <Field label="Racing season">
-            <Input inputMode="numeric" value={season} onChange={(e) => setSeason(e.target.value)} />
-          </Field>
-          <Field label="Race (optional)">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Karoo SPC" />
-          </Field>
-          <ErrorText>{error}</ErrorText>
-          <Button
-            className="w-full"
-            disabled={busy || !/^\d{4}$/.test(season)}
-            onClick={() =>
-              run(async () => {
-                await store.insert('olr_entries', [{ bird_id: bird.id, season: Number(season), name: name.trim() || null }]);
-                toast('Marked as at a one-loft race');
-                setOpen(false);
-              })
-            }
-          >
-            Save
-          </Button>
-        </div>
-      </Sheet>
+      <OlrEntrySheet entry={editing} open={!!editing} onClose={() => setEditing(null)} />
     </>
   );
 }

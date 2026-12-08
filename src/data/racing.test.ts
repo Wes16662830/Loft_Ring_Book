@@ -58,7 +58,10 @@ function data(): AllData {
       { id: 'cB', pairing_id: 'pB', round_no: 1, laid_date: null, notes: null },
       { id: 'cB2', pairing_id: 'pB', round_no: 2, laid_date: null, notes: null },
     ],
-    olr_entries: [{ id: 'o1', bird_id: 'y4', season: 2026, name: 'Karoo' }],
+    olr_entries: [
+      { id: 'o1', bird_id: 'y4', season: 2026, name: 'Karoo', team: null, ring_text: null, bird_name: null, strain: null, stocktake: null, notes: null, sort_order: 1 },
+      { id: 'o2', bird_id: null, season: 2026, name: 'Karoo', team: null, ring_text: null, bird_name: null, strain: null, stocktake: null, notes: null, sort_order: 2 }, // open slot
+    ],
     races: [race(1, 2026, '2026-06-01'), race(2, 2026, '2026-06-08'), race(3, 2026, '2026-06-15'), race(4, 2026, '2026-06-22'), race(9, 2026, '2026-05-20', 'training')],
     race_arrivals: [
       clock(1, 1, 1), clock(2, 1, 10), clock(3, 1, 30), clock(4, 1, 2),

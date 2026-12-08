@@ -153,12 +153,20 @@ CREATE TABLE IF NOT EXISTS race_arrivals (
 );
 CREATE INDEX IF NOT EXISTS race_arrivals_ring_idx ON race_arrivals (ring_number, ring_year);
 
--- Birds sent to a one-loft race (OLR) for a racing season: not counted as lost when absent from club races.
+-- One-loft race (OLR) entries per racing season: a bird (or an open slot) at a race, in a team.
+-- Linked birds are not counted as lost when absent from club races that season.
 CREATE TABLE IF NOT EXISTS olr_entries (
   id          TEXT PRIMARY KEY,
-  bird_id     TEXT NOT NULL REFERENCES birds(id) ON DELETE CASCADE,
   season      INTEGER NOT NULL,
-  name        TEXT,
+  name        TEXT,              -- the race / loft, e.g. "Diaz Challenge"
+  team        TEXT,
+  bird_id     TEXT REFERENCES birds(id) ON DELETE SET NULL,
+  ring_text   TEXT,              -- ring as written when no bird is linked (e.g. "2027")
+  bird_name   TEXT,              -- the bird's name at the race
+  strain      TEXT,
+  stocktake   TEXT,
+  notes       TEXT,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS olr_entries_bird_idx ON olr_entries (bird_id);

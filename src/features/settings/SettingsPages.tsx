@@ -13,6 +13,7 @@ export function MorePage() {
   const links = [
     ['/birds/new', 'Add a bird'],
     ['/pairings/new', 'Add a pair'],
+    ['/olr', 'One-loft races'],
     ['/boxes', 'Boxes'],
     ['/seasons', 'Seasons'],
     ['/sequences', 'Ring sequences'],
