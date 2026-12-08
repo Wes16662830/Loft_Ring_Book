@@ -4,16 +4,25 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useModel } from '../../data/store.tsx';
 import type { OlrEntry } from '../../data/types.ts';
 import { Button, Chip, cx, Empty, Input, PageHeader } from '../../components/ui.tsx';
-import { Metric, SeasonChips } from '../races/racingUi.tsx';
+import { ALL_TIME, Metric, pct, SeasonChips, Tabs } from '../races/racingUi.tsx';
 import { OlrEntrySheet, type OlrDraft } from './OlrEntrySheet.tsx';
-import { groupEntries, isSlot, searchText } from './olr.ts';
+import { groupEntries, isSlot, outcome, searchText, survival, type SurvivalBy } from './olr.ts';
 
 export function OlrPage() {
   const m = useModel();
   const [params, setParams] = useSearchParams();
   const entries = m.data.olr_entries ?? [];
   const seasons = useMemo(() => [...new Set(entries.map((e) => e.season))].sort((a, b) => b - a), [entries]);
-  const season = Number(params.get('season')) || seasons[0] || new Date().getFullYear() + 1;
+  const view = params.get('v') === 'survival' ? 'survival' : 'entries';
+  const asked = params.has('season') ? Number(params.get('season')) : null;
+  // Survival defaults to the latest season with a stocktake; All time (0) only on Survival.
+  const withStock = seasons.filter((y) => entries.some((e) => e.season === y && outcome(e)));
+  const season = asked != null && (asked !== ALL_TIME || view === 'survival') ? asked : (view === 'survival' ? withStock[0] : undefined) ?? seasons[0] ?? new Date().getFullYear() + 1;
+  const set = (k: string, v: string) => {
+    const p = new URLSearchParams(params);
+    p.set(k, v);
+    setParams(p, { replace: true });
+  };
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<OlrDraft | null>(null);
 
@@ -29,9 +38,19 @@ export function OlrPage() {
     <div className="space-y-4">
       <PageHeader back title="One-loft races" action={<Button onClick={() => setEditing({ season })}>+ Add</Button>} />
       {seasons.length > 0 && (
-        <SeasonChips seasons={seasons} value={season} onChange={(s) => setParams({ season: String(s) }, { replace: true })} allTime={false} />
+        <Tabs<'entries' | 'survival'>
+          tabs={[
+            ['entries', 'Entries'],
+            ['survival', 'Survival'],
+          ]}
+          value={view}
+          onChange={(v) => set('v', v)}
+        />
       )}
-      {ofSeason.length === 0 ? (
+      {seasons.length > 0 && <SeasonChips seasons={seasons} value={season} onChange={(s) => set('season', String(s))} allTime={view === 'survival'} />}
+      {view === 'survival' ? (
+        <SurvivalView entries={season === ALL_TIME ? entries : ofSeason} season={season} />
+      ) : ofSeason.length === 0 ? (
         <Empty>No one-loft race entries for {season}. Tap + Add.</Empty>
       ) : (
         <>
@@ -90,6 +109,7 @@ function EntryRow({ e, onOpen }: { e: OlrEntry; onOpen: () => void }) {
       <li>
         <button type="button" onClick={onOpen} className="flex min-h-12 w-full items-center px-3 text-left text-slate-500 italic active:bg-slate-100 dark:active:bg-slate-800">
           Open slot — tap to fill
+          {e.notes && <span className="ml-2 not-italic text-slate-700 dark:text-slate-300">· {e.notes}</span>}
         </button>
       </li>
     );
@@ -113,5 +133,64 @@ function EntryRow({ e, onOpen }: { e: OlrEntry; onOpen: () => void }) {
         </Link>
       )}
     </li>
+  );
+}
+
+function SurvivalView({ entries, season }: { entries: OlrEntry[]; season: number }) {
+  const m = useModel();
+  const [by, setBy] = useState<SurvivalBy>('pair');
+  const known = entries.filter((e) => outcome(e));
+  const inLoft = known.filter((e) => outcome(e) === 'in').length;
+  const rows = survival(m, entries, by);
+  if (!known.length) {
+    return <Empty>No stocktake recorded {season ? `for ${season}` : 'yet'}. Fill in Stocktake on the entries (In the loft / Lost) to see survival.</Empty>;
+  }
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        <Metric label="Still in" value={inLoft} tone="ok" />
+        <Metric label="Lost" value={known.length - inLoft} tone={known.length - inLoft ? 'warn' : undefined} />
+        <Metric label="Survival" value={pct(inLoft / known.length)} />
+      </div>
+      <Tabs<SurvivalBy>
+        tabs={[
+          ['pair', 'Pairs'],
+          ['cock', 'Cocks'],
+          ['hen', 'Hens'],
+          ['race', 'Races'],
+          ['team', 'Teams'],
+        ]}
+        value={by}
+        onChange={setBy}
+      />
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        {by === 'pair' || by === 'cock' || by === 'hen' ? 'By the parents in the loft book (not the strain typed on the entry). ' : ''}
+        Small numbers — one bird more or less swings these a lot. Treat 1–2 birds as a hint, not a verdict.
+      </p>
+      <ol className="divide-y divide-slate-200 rounded-2xl border border-slate-300 dark:divide-slate-700 dark:border-slate-700">
+        {rows.map((r) => {
+          const n = r.inLoft + r.lost;
+          const rate = n ? r.inLoft / n : null;
+          const body = (
+            <span className="flex items-start gap-3 px-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-snug">{r.label}</span>
+                <span className="block text-sm text-slate-600 dark:text-slate-400">{r.names.join(', ')}</span>
+                {n > 0 && (
+                  <span className="mt-1 block h-2 overflow-hidden rounded-full bg-amber-200 dark:bg-amber-900" aria-hidden>
+                    <span className="block h-full bg-emerald-600" style={{ width: `${(rate ?? 0) * 100}%` }} />
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="ringnum block text-xl font-bold">{n ? `${r.inLoft}/${n}` : '—'}</span>
+                <span className="text-xs text-slate-500">{n ? 'still in' : 'not known'}{r.unknown && n ? ` · ${r.unknown} ?` : ''}</span>
+              </span>
+            </span>
+          );
+          return <li key={r.key}>{r.to ? <Link to={r.to} className="block active:bg-slate-100 dark:active:bg-slate-800">{body}</Link> : body}</li>;
+        })}
+      </ol>
+    </div>
   );
 }

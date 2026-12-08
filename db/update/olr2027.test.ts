@@ -5,6 +5,7 @@ import { planSync, type Snapshot } from './sync.ts';
 import { planSeason2025 } from './season2025.ts';
 import { planConfirmedMerges } from './merges2025.ts';
 import { planPlainZa294 } from './plainZa294.ts';
+import { planOlr2026 } from './olr2026.ts';
 import { parseOlrSheet, parseSheetRing, planOlr2027WithTable, OLR_2027 } from './olr2027.ts';
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -63,5 +64,21 @@ describe('2027 one-loft race list', () => {
     db.exec(`delete from olr_entries where id = 'old'`);
     db.exec(`delete from birds where id = '${bird.id}'`);
     expect(n(`select count(*) n from olr_entries where bird_name = 'Nyke' and bird_id is null`)).toBe(1);
+  });
+
+  it('loads the 2026 list: every ring linked, KM years fixed, stocktake read', () => {
+    const db = live();
+    apply(db, planOlr2027WithTable);
+    const r = apply(db, planOlr2026);
+    const text = r.report.join(' ');
+    expect(text).toContain('2026: 76 entries at 7 races — 51 linked to the loft book, 21 open slots');
+    expect(text).not.toContain('not found');
+    expect(text).toContain('624 KM: ring year corrected');
+    const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+    expect(n(`select count(*) n from olr_entries where season = 2026 and stocktake = 'In the loft'`)).toBe(31);
+    expect(n(`select count(*) n from olr_entries where season = 2026 and stocktake = 'Lost'`)).toBe(13);
+    expect(n(`select count(*) n from olr_entries where season = 2026 and notes = '3rd round'`)).toBe(3);
+    // 3229 NRHU went to the 2026 bird (Slim Kittel x Grizzle Mia).
+    expect(n(`select count(*) n from olr_entries e join birds b on b.id = e.bird_id where e.bird_name = 'ShadowDance' and b.ring_year = 2026`)).toBe(1);
   });
 });

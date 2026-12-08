@@ -68,3 +68,67 @@ export function searchText(m: Model, e: OlrEntry): string {
   const b = e.bird_id ? m.bird.get(e.bird_id) : undefined;
   return [b?.ring_number, b?.name, e.ring_text, e.bird_name, e.name, e.team, e.strain, e.stocktake, e.notes].filter(Boolean).join(' ').toLowerCase();
 }
+
+/** What the stocktake says: still there, lost, or not known. */
+export function outcome(e: OlrEntry): 'in' | 'lost' | null {
+  const s = (e.stocktake ?? '').trim().toLowerCase();
+  if (!s) return null;
+  if (/lost|died|dead|gone|missing|^0$/.test(s)) return 'lost';
+  if (/in the loft|in loft|present|alive|returned|^in$|^1$|^yes$/.test(s)) return 'in';
+  return null;
+}
+
+export interface SurvivalRow {
+  key: string;
+  label: string;
+  /** Bird or pair page to open, if any. */
+  to: string | null;
+  inLoft: number;
+  lost: number;
+  unknown: number;
+  names: string[];
+}
+
+export type SurvivalBy = 'pair' | 'cock' | 'hen' | 'race' | 'team';
+
+/** Stocktake grouped by the bird's parents (from the loft book), race or team. Best survival first. */
+export function survival(m: Model, entries: OlrEntry[], by: SurvivalBy): SurvivalRow[] {
+  const rows = new Map<string, SurvivalRow>();
+  const label = (id: string | null) => {
+    const b = id ? m.bird.get(id) : undefined;
+    return b ? (b.name ?? (b.ring_number != null ? String(b.ring_number) : '?')) : '?';
+  };
+  for (const e of entries) {
+    if (!e.bird_id && !e.bird_name && !e.ring_text) continue; // open slot
+    const b = e.bird_id ? m.bird.get(e.bird_id) : undefined;
+    let key: string;
+    let text: string;
+    let to: string | null = null;
+    if (by === 'race') [key, text] = [e.name ?? '?', e.name ?? 'No race given'];
+    else if (by === 'team') [key, text] = [e.team ?? '?', e.team ?? 'No team given'];
+    else {
+      if (!b || (!b.sire_id && !b.dam_id)) continue; // parents unknown
+      if (by === 'pair') {
+        key = `${b.sire_id}|${b.dam_id}`;
+        text = `${label(b.sire_id)} × ${label(b.dam_id)}`;
+        const p = m.data.pairings.find((x) => x.cock_id === b.sire_id && x.hen_id === b.dam_id);
+        to = p ? `/pairings/${p.id}` : null;
+      } else {
+        const id = by === 'cock' ? b.sire_id : b.dam_id;
+        if (!id) continue;
+        key = id;
+        text = label(id);
+        to = `/birds/${id}`;
+      }
+    }
+    const r = rows.get(key) ?? { key, label: text, to, inLoft: 0, lost: 0, unknown: 0, names: [] };
+    rows.set(key, r);
+    const o = outcome(e);
+    if (o === 'in') r.inLoft++;
+    else if (o === 'lost') r.lost++;
+    else r.unknown++;
+    r.names.push(e.bird_name ?? (b?.ring_number != null ? String(b.ring_number) : (e.ring_text ?? '?')));
+  }
+  const rate = (r: SurvivalRow) => (r.inLoft + r.lost ? r.inLoft / (r.inLoft + r.lost) : -1);
+  return [...rows.values()].sort((a, b) => rate(b) - rate(a) || b.inLoft + b.lost - (a.inLoft + a.lost) || a.label.localeCompare(b.label));
+}
