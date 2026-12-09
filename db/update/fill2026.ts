@@ -128,3 +128,16 @@ export function planFill2026E8(db: Snapshot): { sql: string[]; report: string[] 
     report: ['2026 pairing 2 E8 round 1: ZA 29408 added; the ring note cleared.'],
   };
 }
+
+// 9 Dec: R7 round 2 is 3986/3988 on purpose — ring 3987 was lost, so it was skipped.
+export const NOTE_3987_ID = '2026-12-09-note-3987-lost';
+
+export function planNote3987(db: Snapshot): { sql: string[]; report: string[] } {
+  const b = db.birds.find((x) => Number(x.ring_number) === 3986 && Number(x.ring_year) === 2026);
+  const c = b && db.clutches.find((x) => x.id === b.clutch_id);
+  if (!c) return { sql: [], report: ['3986 BORD 2026 round not found — nothing done.'] };
+  const note = 'Ring 3987 lost — skipped.';
+  if (String(c.notes ?? '').includes('3987')) return { sql: [], report: ['R7 round 2 already notes 3987.'] };
+  const notes = c.notes ? `${c.notes}\n${note}` : note;
+  return { sql: [`update clutches set notes = ${q(notes)} where id = ${q(c.id)};`], report: [`R7 round 2: note "${note}" added.`] };
+}

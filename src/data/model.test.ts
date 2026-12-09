@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSeedPlan } from '../../db/seed/generate-seed.ts';
-import { buildModel, laterPairings, lookup, nestMates, originOf, pairingTitle, seasonStats } from './model.ts';
+import { buildModel, gapExplained, laterPairings, lookup, nestMates, originOf, pairingTitle, seasonStats } from './model.ts';
 import type { AllData } from './types.ts';
 
 function seedData(): AllData {
@@ -72,5 +72,13 @@ describe('lookup', () => {
     expect(s.zero.filter((r) => r.pairing.pairing_no === 1).map((r) => pairingTitle(m, r.pairing))).toEqual(['E3', 'E8', 'Race 2']);
     expect(s.singles).toHaveLength(11);
     expect(s.usage.find((u) => u.sequence.start_no === 3901)!.gaps).toEqual([3969, 3970, 3971, 3972, 3987, 3989, 3990, 3991, 3993, 3994]);
+  });
+});
+
+describe('ring gaps', () => {
+  it('a gap the round notes explain is not flagged', () => {
+    expect(gapExplained([3986, 3988], 'Ring 3987 lost — skipped.')).toBe(true);
+    expect(gapExplained([3986, 3988], null)).toBe(false);
+    expect(gapExplained([3986, 3989], 'Ring 3987 lost')).toBe(false); // 3988 unexplained
   });
 });

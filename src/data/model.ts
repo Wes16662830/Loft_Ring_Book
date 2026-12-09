@@ -122,6 +122,15 @@ export function youngstersOfPairing(m: Model, p: Pairing): Bird[] {
 
 export type PairFlag = { level: 'warn' | 'info'; text: string };
 
+/** A ring gap the round's notes account for ("3987 lost") isn't a typo: every skipped number is in the notes. */
+export function gapExplained(nums: number[], notes: string | null): boolean {
+  if (!notes) return false;
+  const s = [...nums].sort((a, b) => a - b);
+  const written = new Set((notes.match(/\d+/g) ?? []).map(Number));
+  for (let n = s[0] + 1; n < s[s.length - 1]; n++) if (!s.includes(n) && !written.has(n)) return false;
+  return true;
+}
+
 export function pairFlags(m: Model, p: Pairing): PairFlag[] {
   const flags: PairFlag[] = [];
   const clutches = m.clutchesOf.get(p.id) ?? [];
@@ -131,7 +140,7 @@ export function pairFlags(m: Model, p: Pairing): PairFlag[] {
     const ys = m.youngstersOf.get(c.id) ?? [];
     const nums = ys.map((y) => y.ring_number).filter((n): n is number => n != null);
     if (ys.length >= 3) flags.push({ level: 'warn', text: `Round ${c.round_no}: ${ys.length} youngsters` });
-    if (nums.length >= 2 && !isConsecutive(nums)) flags.push({ level: 'warn', text: `Round ${c.round_no}: rings not consecutive` });
+    if (nums.length >= 2 && !isConsecutive(nums) && !gapExplained(nums, c.notes)) flags.push({ level: 'warn', text: `Round ${c.round_no}: rings not consecutive` });
     if (ys.length === 1) flags.push({ level: 'info', text: `Round ${c.round_no}: single` });
   }
   return flags;
