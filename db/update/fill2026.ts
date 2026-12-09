@@ -107,3 +107,24 @@ export function planFill2026(db: Snapshot): { sql: string[]; report: string[] } 
   }
   return { sql, report };
 }
+
+// 9 Dec: the owner confirmed E8 pairing 2 is 29407/29408 (the sheet's 29406 was a typo).
+export const FILL_2026_E8_ID = '2026-12-09-fill-2026-e8';
+
+export function planFill2026E8(db: Snapshot): { sql: string[]; report: string[] } {
+  const season = db.seasons.find((s) => Number(s.year) === 2026);
+  const boxId = db.boxes.find((b) => b.name === 'E8')?.id;
+  const p = db.pairings.find((x) => x.season_id === season?.id && Number(x.pairing_no) === 2 && x.box_id === boxId);
+  const c = db.clutches.find((x) => x.pairing_id === p?.id && Number(x.round_no) === 1);
+  if (!p || !c) return { sql: [], report: ['2026 pairing 2 E8 round 1 not found — nothing done.'] };
+  if (db.birds.some((b) => Number(b.ring_number) === 29408 && Number(b.ring_year) === 2026)) return { sql: [], report: ['ZA 29408 is already in the app.'] };
+  return {
+    sql: [
+      `insert into birds (id, sex, ring_country, ring_number, ring_code, ring_year, sire_id, dam_id, clutch_id) values (${[
+        q(stableId('fill2026:ring:29408')), q('unknown'), q('ZA'), 29408, 'null', 2026, q(p.cock_id), q(p.hen_id), q(c.id),
+      ].join(', ')});`,
+      `update clutches set notes = null where id = ${q(c.id)} and notes like 'Sheet says 29406%';`,
+    ],
+    report: ['2026 pairing 2 E8 round 1: ZA 29408 added; the ring note cleared.'],
+  };
+}
