@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildModel } from '../../data/model.ts';
 import type { AllData, Bird, OlrEntry } from '../../data/types.ts';
-import { groupEntries, isSlot, matchRing, outcome, survival } from './olr.ts';
+import { groupEntries, isSlot, matchRing, outcome, raceSummaries, summaryText, survival } from './olr.ts';
 
 const bird = (id: string, extra: Partial<Bird> = {}): Bird => ({
   id, ring_country: 'ZA', ring_number: null, ring_code: 'BORD', ring_year: null, name: null, sex: 'unknown',
@@ -39,5 +39,25 @@ describe('one-loft race helpers', () => {
     expect(p).toMatchObject({ label: 'Kingpin × Princess', inLoft: 1, lost: 1 });
     expect(survival(m, es, 'race')).toEqual([expect.objectContaining({ label: 'Diaz', inLoft: 1, lost: 1, unknown: 0 })]);
     expect(groupEntries(es)[0].teams[0].entries).toHaveLength(3);
+  });
+});
+
+describe('race summary', () => {
+  it('lists each race with the birds and their parents, counting open slots', () => {
+    const es = [
+      entry('1', { name: 'Chris', bird_id: 'a', bird_name: 'Meteor', sort_order: 1 }),
+      entry('2', { name: 'Chris', ring_text: '3999', strain: 'Goose x Gaddin', sort_order: 2 }),
+      entry('3', { name: 'Chris', sort_order: 3 }),
+      entry('4', { name: 'Diaz', bird_id: 'b', sort_order: 4 }),
+    ];
+    const r = raceSummaries(m, es);
+    expect(r.map((x) => [x.race, x.birds.length, x.slots])).toEqual([['Chris', 2, 1], ['Diaz', 1, 0]]);
+    expect(r[0].birds.map((b) => [b.ring, b.name, b.parents, b.fromBook])).toEqual([
+      ['3364 BORD', 'Meteor', 'Kingpin × Princess', true],
+      ['3999', null, 'Goose x Gaddin', false],
+    ]);
+    expect(summaryText(2026, r)).toBe(
+      'Chris 2026 — 2 birds, 1 open\n• 3364 BORD Meteor — Kingpin × Princess\n• 3999 — Goose x Gaddin\n\nDiaz 2026 — 1 bird\n• 3400 BORD — Kingpin × Princess',
+    );
   });
 });

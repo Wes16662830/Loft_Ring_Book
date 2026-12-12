@@ -6,14 +6,15 @@ import type { OlrEntry } from '../../data/types.ts';
 import { Button, Chip, cx, Empty, Input, PageHeader } from '../../components/ui.tsx';
 import { ALL_TIME, Metric, pct, SeasonChips, Tabs } from '../races/racingUi.tsx';
 import { OlrEntrySheet, type OlrDraft } from './OlrEntrySheet.tsx';
-import { groupEntries, isSlot, outcome, searchText, survival, type SurvivalBy } from './olr.ts';
+import { groupEntries, isSlot, outcome, raceSummaries, searchText, summaryText, survival, type SurvivalBy } from './olr.ts';
 
 export function OlrPage() {
   const m = useModel();
   const [params, setParams] = useSearchParams();
   const entries = m.data.olr_entries ?? [];
   const seasons = useMemo(() => [...new Set(entries.map((e) => e.season))].sort((a, b) => b - a), [entries]);
-  const view = params.get('v') === 'survival' ? 'survival' : 'entries';
+  const v = params.get('v');
+  const view = v === 'survival' || v === 'summary' ? v : 'entries';
   const asked = params.has('season') ? Number(params.get('season')) : null;
   // Survival defaults to the latest season with a stocktake; All time (0) only on Survival.
   const withStock = seasons.filter((y) => entries.some((e) => e.season === y && outcome(e)));
@@ -38,9 +39,10 @@ export function OlrPage() {
     <div className="space-y-4">
       <PageHeader back title="One-loft races" action={<Button onClick={() => setEditing({ season })}>+ Add</Button>} />
       {seasons.length > 0 && (
-        <Tabs<'entries' | 'survival'>
+        <Tabs<'entries' | 'summary' | 'survival'>
           tabs={[
             ['entries', 'Entries'],
+            ['summary', 'Summary'],
             ['survival', 'Survival'],
           ]}
           value={view}
@@ -52,6 +54,8 @@ export function OlrPage() {
         <SurvivalView entries={season === ALL_TIME ? entries : ofSeason} season={season} />
       ) : ofSeason.length === 0 ? (
         <Empty>No one-loft race entries for {season}. Tap + Add.</Empty>
+      ) : view === 'summary' ? (
+        <SummaryView entries={ofSeason} season={season} onOpen={setEditing} />
       ) : (
         <>
           <div className="grid grid-cols-4 gap-2">
@@ -191,6 +195,59 @@ function SurvivalView({ entries, season }: { entries: OlrEntry[]; season: number
           return <li key={r.key}>{r.to ? <Link to={r.to} className="block active:bg-slate-100 dark:active:bg-slate-800">{body}</Link> : body}</li>;
         })}
       </ol>
+    </div>
+  );
+}
+
+function SummaryView({ entries, season, onOpen }: { entries: OlrEntry[]; season: number; onOpen: (e: OlrEntry) => void }) {
+  const m = useModel();
+  const races = raceSummaries(m, entries);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText(season, races));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <p className="flex-1 text-sm text-slate-600 dark:text-slate-400">
+          {races.reduce((n, r) => n + r.birds.length, 0)} birds at {races.length} one-loft races. Parents from the loft book; <span className="italic">italic</span> = as typed on the entry.
+        </p>
+        <Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+      </div>
+      {races.map((r) => (
+        <section key={r.race} className="overflow-hidden rounded-2xl border border-slate-300 dark:border-slate-700">
+          <h2 className="flex items-baseline gap-2 bg-slate-100 px-3 py-2 dark:bg-slate-800">
+            <span className="flex-1 text-lg font-bold">{r.race}</span>
+            <span className="text-sm text-slate-600 dark:text-slate-400">
+              {r.birds.length} birds{r.slots ? ` · ${r.slots} open` : ''}
+            </span>
+          </h2>
+          {r.birds.length === 0 ? (
+            <p className="px-3 py-3 text-sm text-slate-500">No birds chosen yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+              {r.birds.map((b) => (
+                <li key={b.entry.id}>
+                  <button type="button" onClick={() => onOpen(b.entry)} className="flex min-h-12 w-full items-start gap-3 px-3 py-2 text-left active:bg-slate-100 dark:active:bg-slate-800">
+                    <span className="ringnum w-20 shrink-0 font-bold">{b.ring}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{b.name ?? <span className="font-normal text-slate-500">No name</span>}</span>
+                      <span className={cx('block text-sm text-slate-600 dark:text-slate-400', !b.fromBook && 'italic')}>{b.parents ?? 'Parents not known'}</span>
+                    </span>
+                    {b.entry.stocktake && <Chip tone={outcome(b.entry) === 'lost' ? 'warn' : 'neutral'}>{b.entry.stocktake}</Chip>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

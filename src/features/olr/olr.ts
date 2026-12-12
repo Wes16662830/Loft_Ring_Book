@@ -132,3 +132,62 @@ export function survival(m: Model, entries: OlrEntry[], by: SurvivalBy): Surviva
   const rate = (r: SurvivalRow) => (r.inLoft + r.lost ? r.inLoft / (r.inLoft + r.lost) : -1);
   return [...rows.values()].sort((a, b) => rate(b) - rate(a) || b.inLoft + b.lost - (a.inLoft + a.lost) || a.label.localeCompare(b.label));
 }
+
+export interface SummaryBird {
+  entry: OlrEntry;
+  bird: Bird | undefined;
+  ring: string;
+  name: string | null;
+  sire: Bird | undefined;
+  dam: Bird | undefined;
+  /** "Sire × Dam": from the loft book when the bird is linked, else the strain typed on the entry. */
+  parents: string | null;
+  fromBook: boolean;
+}
+
+export interface RaceSummary {
+  race: string;
+  birds: SummaryBird[];
+  slots: number;
+}
+
+const birdLabel = (b: Bird | undefined) => (b ? (b.name ?? (b.ring_number != null ? String(b.ring_number) : null)) : null);
+
+/** One block per one-loft race: every bird sent, with its parents. Open slots are only counted. */
+export function raceSummaries(m: Model, entries: OlrEntry[]): RaceSummary[] {
+  return groupEntries(entries).map((g) => ({
+    race: g.race,
+    slots: g.entries.filter(isSlot).length,
+    birds: g.entries
+      .filter((e) => !isSlot(e))
+      .map((e) => {
+        const bird = e.bird_id ? m.bird.get(e.bird_id) : undefined;
+        const sire = bird?.sire_id ? m.bird.get(bird.sire_id) : undefined;
+        const dam = bird?.dam_id ? m.bird.get(bird.dam_id) : undefined;
+        const fromBook = !!(sire || dam);
+        const ring = bird?.ring_number != null ? `${bird.ring_number}${bird.ring_code ? ` ${bird.ring_code}` : ''}` : (e.ring_text ?? '—');
+        return {
+          entry: e,
+          bird,
+          ring,
+          name: e.bird_name ?? bird?.name ?? null,
+          sire,
+          dam,
+          parents: fromBook ? `${birdLabel(sire) ?? '?'} × ${birdLabel(dam) ?? '?'}` : e.strain,
+          fromBook,
+        };
+      }),
+  }));
+}
+
+/** Plain-text version for copying into a message. */
+export function summaryText(season: number, races: RaceSummary[]): string {
+  return races
+    .map((r) =>
+      [
+        `${r.race} ${season} — ${r.birds.length} bird${r.birds.length === 1 ? '' : 's'}${r.slots ? `, ${r.slots} open` : ''}`,
+        ...r.birds.map((b) => `• ${b.ring}${b.name ? ` ${b.name}` : ''}${b.parents ? ` — ${b.parents}` : ''}`),
+      ].join('\n'),
+    )
+    .join('\n\n');
+}
